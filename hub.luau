@@ -1,4 +1,4 @@
--- FL Glass HUB v2.5.1 // Unified Theme + Shadow + Glow + HealthBar + Keybinds + Config
+-- FL Glass HUB v2.5.3 // Unified Theme + Shadow + Glow + HealthBar + Keybinds + Config
 local Players = game:GetService("Players")
 local RS = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
@@ -47,6 +47,7 @@ local Th = {
 	Txt = Color3.fromRGB(236, 240, 250),
 	Sub = Color3.fromRGB(140, 150, 170),
 	Br = Color3.fromRGB(65, 74, 92),
+	Accent = Color3.fromRGB(72, 229, 255),
 	Cyan = Color3.fromRGB(72, 229, 255),
 	Ice = Color3.fromRGB(238, 248, 255),
 	Red = Color3.fromRGB(255, 95, 95),
@@ -70,7 +71,7 @@ end
 local function Notify(t, accent)
 	pcall(function()
 		if not N or not N.Parent then return end
-		local col = accent or Th.Cyan
+		local col = accent or Th.Accent
 		local raw = tostring(t)
 		local namePart, statePart = raw, nil
 		local sPos = string.find(raw, ": ON", 1, true)
@@ -103,7 +104,7 @@ local Tr = {
 	ru = {
 		Combat = "Бой", Move = "Движение", Render = "Визуал", Player = "Игрок", Misc = "Прочее",
 		SilentAim = "🎯 Тихий прицел", TriggerBot = "⚡ Авто выстрел", Fling = "🌀 Флинг", WallCheck = "🧱 Стены", TeamCheck = "🤝 Свои",
-		HitBox = "📦 Хитбокс", BoxSize = "📐 Размер", Speed = "🏃 Скорость", HighJump = "🦘 Прыжок", Flight = "🕊 Полёт",
+		HitBox = "📦 Хитбокс", Speed = "🏃 Скорость", HighJump = "🦘 Прыжок", Flight = "🕊 Полёт",
 		Noclip = "👻 Noclip", SpiderClimb = "🕷 Спайдер", InfJump = "⤴ Беск.прыжок", ZeroGravity = "🌌 Без гравитации", BunnyHop = "🐇 Банни хоп",
 		FOVRing = "⭕ Круг FOV", ESP = "👁 ESP", Crosshair = "➕ Прицел", CrosshairStyle = "🎨 Стиль", StatsHUD = "📊 Стата",
 		Watermark = "💧 Водяной", Tracers = "📏 Трассеры", FullBright = "☀ Яркость", NoFog = "🌫 Без тумана", BigHead = "🗿 Голова",
@@ -119,7 +120,7 @@ local Tr = {
 	en = {
 		Combat = "Combat", Move = "Move", Render = "Render", Player = "Player", Misc = "Misc",
 		SilentAim = "🎯 Silent Aim", TriggerBot = "⚡ Trigger Bot", Fling = "🌀 Fling", WallCheck = "🧱 Wall", TeamCheck = "🤝 Team",
-		HitBox = "📦 HitBox", BoxSize = "📐 Size", Speed = "🏃 Speed", HighJump = "🦘 Jump", Flight = "🕊 Flight",
+		HitBox = "📦 HitBox", Speed = "🏃 Speed", HighJump = "🦘 Jump", Flight = "🕊 Flight",
 		Noclip = "👻 Noclip", SpiderClimb = "🕷 Spider", InfJump = "⤴ InfJump", ZeroGravity = "🌌 ZeroG", BunnyHop = "🐇 BunnyHop",
 		FOVRing = "⭕ FOV", ESP = "👁 ESP", Crosshair = "➕ Crosshair", CrosshairStyle = "🎨 Style", StatsHUD = "📊 Stats",
 		Watermark = "💧 Watermark", Tracers = "📏 Tracers", FullBright = "☀ Bright", NoFog = "🌫 NoFog", BigHead = "🗿 BigHead",
@@ -154,14 +155,20 @@ local S = {
 	Wall = true, Team = true, FOV = false, FOVR = 110, Speed = false, WS = 30, HJ = false, JP = 75,
 	BH = false, Noclip = false, Fly = false, FlyS = 55, Spider = false, InfJ = false, ZG = false,
 	ESP = false, FB = false, Tracers = false, CH = false, CHM = 1, Stats = false, NoFog = false,
-	WM = false, AntiFling = false, BigHead = false, AntiVoid = false, AutoClick = false,
+	WM = false, AntiFling = false, BigHead = false, AntiVoid = false, AutoClick = false, ClickDelay = 0.12,
 	Spam = false, SpamMsg = "FL Glass", SpamD = 1.5, AutoResp = false, Vuln = false,
 	Spin = false, SpinS = 28, LastSafe = nil, SavedCF = nil, AFK = true, HealthBar = false,
 }
 local St = {TWS = 16, CWS = 16, BH = {sp = 16, max = 55, ac = 1.8, dc = 4, cd = 0, lt = 0}}
 local Binds = {}
 local Modules = {}
+local SliderSync = {}
 local BindWait = nil
+local SlD = nil
+local AItems = {}; local ACols = {}; local LBs = {}
+
+local SB, STitle, BTitle, CI, Glow, iS, CH, ChH, ChV, ChC, ChSt, FOV, FSt, WM, WMSt
+local ApplyLang, AppTh, UpCH, UpFOV, STB
 
 -- SCANNER
 local VRes = {}
@@ -255,10 +262,10 @@ end
 -- SCAN PANEL
 local SPanel = New("Frame", {Size = UDim2.new(0, 360, 0, 340), Position = UDim2.new(0.5, -180, 0.5, -150), BackgroundColor3 = Th.Panel, BackgroundTransparency = 0.02, BorderSizePixel = 0, Visible = false, ZIndex = 200}, SG)
 New("UICorner", {CornerRadius = UDim.new(0, 14)}, SPanel)
-New("UIStroke", {Color = Th.Cyan, Thickness = 1.5, Transparency = 0.35}, SPanel)
+New("UIStroke", {Color = Th.Accent, Thickness = 1.5, Transparency = 0.35}, SPanel)
 New("UIGradient", {Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(30, 34, 48)), ColorSequenceKeypoint.new(1, Color3.fromRGB(18, 20, 28))}), Rotation = 90}, SPanel)
 Drag(SPanel, SPanel, nil, false)
-local STitle = New("TextLabel", {Size = UDim2.new(1, -90, 0, 42), Position = UDim2.new(0, 18, 0, 6), BackgroundTransparency = 1, Text = T("ScanTitle"), TextColor3 = Th.Cyan, Font = Enum.Font.GothamBold, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 201}, SPanel)
+STitle = New("TextLabel", {Size = UDim2.new(1, -90, 0, 42), Position = UDim2.new(0, 18, 0, 6), BackgroundTransparency = 1, Text = T("ScanTitle"), TextColor3 = Th.Accent, Font = Enum.Font.GothamBold, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 201}, SPanel)
 local SCnt = New("TextLabel", {Size = UDim2.new(0, 34, 0, 24), Position = UDim2.new(1, -84, 0, 14), BackgroundColor3 = Th.Act, BackgroundTransparency = 0.15, Text = "0", TextColor3 = Th.ActT, Font = Enum.Font.GothamBold, TextSize = 12, ZIndex = 202}, SPanel)
 New("UICorner", {CornerRadius = UDim.new(1, 0)}, SCnt)
 local SClose = New("TextButton", {Size = UDim2.new(0, 28, 0, 28), Position = UDim2.new(1, -40, 0, 12), BackgroundColor3 = Th.Row, BackgroundTransparency = 0.3, BorderSizePixel = 0, Text = "✕", TextColor3 = Th.Txt, Font = Enum.Font.GothamBold, TextSize = 14, ZIndex = 202}, SPanel)
@@ -282,7 +289,7 @@ local function FillScan()
 		New("TextLabel", {Size = UDim2.new(1, -56, 0, 15), Position = UDim2.new(0, 52, 0, 5), BackgroundTransparency = 1, Text = tostring(f.Type or "?") .. reasonsStr, TextColor3 = c, Font = Enum.Font.GothamBold, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 203}, row)
 		New("TextLabel", {Size = UDim2.new(1, -56, 0, 14), Position = UDim2.new(0, 52, 0, 22), BackgroundTransparency = 1, Text = tostring(f.Path or ""), TextColor3 = Th.Sub, Font = Enum.Font.GothamMedium, TextSize = 9, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 203}, row)
 		row.MouseButton1Click:Connect(function()
-			if typeof(setclipboard) == "function" then pcall(setclipboard, tostring(f.Path or "")); Notify("Скопирован путь", Th.Cyan)
+			if typeof(setclipboard) == "function" then pcall(setclipboard, tostring(f.Path or "")); Notify("Скопирован путь", Th.Accent)
 			else Notify("Буфер недоступен", Th.Sub) end
 		end)
 	end
@@ -290,7 +297,7 @@ end
 
 local ScanBusy = false
 local function RunScan(resetCb)
-	if ScanBusy then return end; ScanBusy = true; Notify("Сканирую...", Th.Cyan)
+	if ScanBusy then return end; ScanBusy = true; Notify("Сканирую...", Th.Accent)
 	task.spawn(function()
 		task.wait(0.15); local a = {}
 		local ok1, r, s = pcall(ScanObj)
@@ -306,20 +313,15 @@ end
 -- KEYBINDS PANEL
 local BPanel = New("Frame", {Size = UDim2.new(0, 300, 0, 360), Position = UDim2.new(0.5, -150, 0.5, -180), BackgroundColor3 = Th.Panel, BackgroundTransparency = 0.02, BorderSizePixel = 0, Visible = false, ZIndex = 180}, SG)
 New("UICorner", {CornerRadius = UDim.new(0, 14)}, BPanel)
-New("UIStroke", {Color = Th.Cyan, Thickness = 1.5, Transparency = 0.35}, BPanel)
+New("UIStroke", {Color = Th.Accent, Thickness = 1.5, Transparency = 0.35}, BPanel)
 New("UIGradient", {Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(30, 34, 48)), ColorSequenceKeypoint.new(1, Color3.fromRGB(18, 20, 28))}), Rotation = 90}, BPanel)
 Drag(BPanel, BPanel, nil, false)
-local BTitle = New("TextLabel", {Size = UDim2.new(1, -80, 0, 40), Position = UDim2.new(0, 16, 0, 4), BackgroundTransparency = 1, Text = T("BindPanelTitle"), TextColor3 = Th.Cyan, Font = Enum.Font.GothamBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 181}, BPanel)
+BTitle = New("TextLabel", {Size = UDim2.new(1, -80, 0, 40), Position = UDim2.new(0, 16, 0, 4), BackgroundTransparency = 1, Text = T("BindPanelTitle"), TextColor3 = Th.Accent, Font = Enum.Font.GothamBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 181}, BPanel)
 local BClose = New("TextButton", {Size = UDim2.new(0, 26, 0, 26), Position = UDim2.new(1, -34, 0, 10), BackgroundColor3 = Th.Row, BackgroundTransparency = 0.3, BorderSizePixel = 0, Text = "✕", TextColor3 = Th.Txt, Font = Enum.Font.GothamBold, TextSize = 12, ZIndex = 181}, BPanel)
 New("UICorner", {CornerRadius = UDim.new(0, 5)}, BClose)
-BClose.MouseButton1Click:Connect(function() BPanel.Visible = false end)
+BClose.MouseButton1Click:Connect(function() BindWait = nil; BPanel.Visible = false end)
 local BClear = New("TextButton", {Size = UDim2.new(0, 86, 0, 24), Position = UDim2.new(1, -122, 0, 40), BackgroundColor3 = Th.Row, BackgroundTransparency = 0.35, BorderSizePixel = 0, Text = T("ClearBind"), TextColor3 = Th.Sub, Font = Enum.Font.GothamBold, TextSize = 10, ZIndex = 181}, BPanel)
 New("UICorner", {CornerRadius = UDim.new(0, 5)}, BClear)
-BClear.MouseButton1Click:Connect(function()
-	Binds = {}
-	if typeof(writefile) == "function" then pcall(writefile, "fl_binds.json", "{}") end
-	Notify("Клавиши сброшены", Th.Sub)
-end)
 local BList = New("ScrollingFrame", {Size = UDim2.new(1, -20, 1, -76), Position = UDim2.new(0, 10, 0, 68), BackgroundTransparency = 1, ScrollBarThickness = 3, ScrollBarImageColor3 = Th.Br, CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y, ZIndex = 181}, BPanel)
 New("UIListLayout", {Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder}, BList)
 
@@ -333,10 +335,16 @@ local function RefreshBinds()
 		local bdLbl = New("TextLabel", {Size = UDim2.new(0, 70, 0, 22), Position = UDim2.new(1, -78, 0.5, -11), BackgroundColor3 = bd and Th.Act or Th.Panel, BackgroundTransparency = bd and 0.15 or 0.4, Text = bdTxt, TextColor3 = bd and Th.ActT or Th.Sub, Font = Enum.Font.GothamBold, TextSize = 10, ZIndex = 183}, row)
 		New("UICorner", {CornerRadius = UDim.new(0, 5)}, bdLbl)
 		row.MouseButton1Click:Connect(function()
-			BindWait = key; bdLbl.Text = T("PressKey"); bdLbl.BackgroundColor3 = Th.Cyan; bdLbl.TextColor3 = Color3.fromRGB(10, 12, 18)
+			BindWait = key; bdLbl.Text = T("PressKey"); bdLbl.BackgroundColor3 = Th.Accent; bdLbl.TextColor3 = Color3.fromRGB(10, 12, 18)
 		end)
 	end
 end
+
+BClear.MouseButton1Click:Connect(function()
+	Binds = {}; BindWait = nil; RefreshBinds()
+	if typeof(writefile) == "function" then pcall(writefile, "fl_binds.json", "{}") end
+	Notify("Клавиши сброшены", Th.Sub)
+end)
 
 -- CONFIG
 local CONFIG_PATH = "fl_glass_config.json"
@@ -351,6 +359,19 @@ local function SaveConfig()
 		writefile(CONFIG_PATH, HttpS:JSONEncode(cfg)); Notify("Конфиг сохранён", Th.Green)
 	end)
 end
+
+local function SyncSettingsVisuals()
+	if S.Speed then St.TWS = S.WS else St.TWS = 16 end
+	pcall(function() workspace.Gravity = S.ZG and 38 or OrigL.Gravity end)
+	pcall(function() L.Brightness = S.FB and 2 or OrigL.Brightness; L.GlobalShadows = S.FB and false or OrigL.GlobalShadows end)
+	pcall(function() L.FogEnd = S.NoFog and 100000 or OrigL.FogEnd end)
+	if STB then STB.Visible = S.Stats end
+	if WM then WM.Visible = S.WM end
+	if UpFOV then UpFOV() end
+	if UpCH then UpCH() end
+	for _, fn in pairs(SliderSync) do pcall(fn) end
+end
+
 local function LoadConfig()
 	pcall(function()
 		if typeof(readfile) ~= "function" or typeof(isfile) ~= "function" then Notify("readfile недоступен", Th.Sub); return end
@@ -360,17 +381,21 @@ local function LoadConfig()
 		if type(cfg.Settings) == "table" then for k, v in pairs(cfg.Settings) do if S[k] ~= nil and IsJsonSafe(v) then S[k] = v end end end
 		if type(cfg.Binds) == "table" then Binds = {}; for k, v in pairs(cfg.Binds) do if type(k) == "string" and type(v) == "string" then pcall(function() if Enum.KeyCode[v] then Binds[k] = Enum.KeyCode[v] end end) end end end
 		if type(cfg.Modules) == "table" then for k, val in pairs(cfg.Modules) do local mod = Modules[k]; if mod and type(mod.set) == "function" and IsJsonSafe(val) then pcall(mod.set, val) end end end
+		if type(cfg.Lang) == "string" and Tr[cfg.Lang] and ApplyLang then ApplyLang(cfg.Lang) end
+		if type(cfg.Theme) == "number" and Pal[cfg.Theme] and AppTh then AppTh(cfg.Theme) end
+		SyncSettingsVisuals()
+		if BPanel.Visible then RefreshBinds() end
 		Notify("Конфиг загружен", Th.Green)
 	end)
 end
 
 -- КРУЖОК + СВЕЧЕНИЕ
-local Glow = New("Frame", {Size = UDim2.new(0, 68, 0, 68), Position = UDim2.new(0, 11, 0.24, 0), BackgroundColor3 = Th.Cyan, BackgroundTransparency = 0.82, BorderSizePixel = 0, ZIndex = 29}, SG)
+Glow = New("Frame", {Size = UDim2.new(0, 68, 0, 68), Position = UDim2.new(0, 11, 0.24, 0), BackgroundColor3 = Th.Accent, BackgroundTransparency = 0.82, BorderSizePixel = 0, ZIndex = 29}, SG)
 New("UICorner", {CornerRadius = UDim.new(1, 0)}, Glow)
 
-local CI = New("TextButton", {Size = UDim2.new(0, 54, 0, 54), Position = UDim2.new(0, 18, 0.24, 0), BackgroundColor3 = Color3.fromRGB(18, 22, 32), BackgroundTransparency = 0.12, Text = CUSTOM_ICON ~= "" and "" or "✦", TextColor3 = Th.Cyan, Font = Enum.Font.GothamBold, TextSize = 22, ZIndex = 30}, SG)
+CI = New("TextButton", {Size = UDim2.new(0, 54, 0, 54), Position = UDim2.new(0, 18, 0.24, 0), BackgroundColor3 = Color3.fromRGB(18, 22, 32), BackgroundTransparency = 0.12, Text = CUSTOM_ICON ~= "" and "" or "✦", TextColor3 = Th.Accent, Font = Enum.Font.GothamBold, TextSize = 22, ZIndex = 30}, SG)
 New("UICorner", {CornerRadius = UDim.new(1, 0)}, CI)
-local iS = New("UIStroke", {Color = Th.Cyan, Thickness = 1.8, Transparency = 0.15}, CI)
+iS = New("UIStroke", {Color = Th.Accent, Thickness = 1.8, Transparency = 0.15}, CI)
 New("UIGradient", {Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(30, 42, 58)), ColorSequenceKeypoint.new(1, Color3.fromRGB(14, 18, 28))}), Rotation = 90}, CI)
 
 if CUSTOM_ICON ~= "" then
@@ -396,20 +421,18 @@ end
 local Dt = New("Folder", {Name = "Dots"}, HS)
 local OrD = {}
 for i = 1, 16 do
-	local d = New("Frame", {Size = UDim2.new(0, math.random(5, 11), 0, math.random(5, 11)), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = (i % 2 == 0) and Th.Cyan or Th.Ice, BackgroundTransparency = 0.5, BorderSizePixel = 0, ZIndex = 8}, Dt)
+	local d = New("Frame", {Size = UDim2.new(0, math.random(5, 11), 0, math.random(5, 11)), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = (i % 2 == 0) and Th.Accent or Th.Ice, BackgroundTransparency = 0.5, BorderSizePixel = 0, ZIndex = 8}, Dt)
 	New("UICorner", {CornerRadius = UDim.new(1, 0)}, d)
 	table.insert(OrD, {D = d, A = (i / 16) * math.pi * 2, Sp = (0.55 + math.random() * 0.75) * ((i % 2 == 0) and 1 or -1), Rx = 355 + math.random(-20, 24), Ry = 160 + math.random(-15, 20)})
 end
 
 local CR = New("Frame", {Size = UDim2.new(1, 0, 1, -60), Position = UDim2.new(0, 0, 0, 0), BackgroundTransparency = 1, ZIndex = 12}, HS)
 New("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 10)}, CR)
-local AItems = {}; local ACols = {}
-local SlD = nil
 Track(UIS.InputChanged:Connect(function(i) if SlD and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then SlD(i.Position.X) end end))
 Track(UIS.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then SlD = nil end end))
 
 local function Col(k, g)
-	local baseCol = Th.Cyan
+	local baseCol = Th.Accent
 	local c = New("Frame", {Size = UDim2.new(0, 142, 1, 0), BackgroundColor3 = Th.Panel, BackgroundTransparency = 0.10, BorderSizePixel = 0, ZIndex = 12}, CR)
 	New("UICorner", {CornerRadius = UDim.new(0, 12)}, c)
 	New("UIStroke", {Color = Th.Br, Transparency = 0.55, Thickness = 1}, c)
@@ -441,24 +464,34 @@ local function Col(k, g)
 			sb = New("Frame", {Size = UDim2.new(1, 0, 0, sbH), Position = UDim2.new(0, 0, 0, 26), BackgroundColor3 = Th.Panel, BackgroundTransparency = 0.15, BorderSizePixel = 0, ZIndex = 14}, ct)
 			New("UICorner", {CornerRadius = UDim.new(0, 6)}, sb)
 			New("UIStroke", {Color = Th.Br, Transparency = 0.6, Thickness = 1}, sb)
-			local sL = New("TextLabel", {Size = UDim2.new(1, -12, 0, 13), Position = UDim2.new(0, 8, 0, 3), BackgroundTransparency = 1, Text = (sl.L or "V") .. ": " .. tostring(sl.D), TextColor3 = Th.Cyan, Font = Enum.Font.GothamBold, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 15}, sb)
+			local sL = New("TextLabel", {Size = UDim2.new(1, -12, 0, 13), Position = UDim2.new(0, 8, 0, 3), BackgroundTransparency = 1, Text = (sl.L or "V") .. ": " .. tostring(sl.D), TextColor3 = Th.Accent, Font = Enum.Font.GothamBold, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 15}, sb)
 			local tk = New("TextButton", {Size = UDim2.new(1, -16, 0, 10), Position = UDim2.new(0, 8, 0, 16), BackgroundColor3 = Th.Panel, BackgroundTransparency = 0.2, BorderSizePixel = 0, Text = "", ZIndex = 15}, sb)
 			New("UICorner", {CornerRadius = UDim.new(1, 0)}, tk)
 			New("UIStroke", {Color = Th.Br, Transparency = 0.5, Thickness = 1}, tk)
 			local ir = math.clamp((sl.D - sl.Mn) / math.max(sl.Mx - sl.Mn, 0.0001), 0, 1)
-			local fl = New("Frame", {Size = UDim2.new(ir, 0, 1, 0), BackgroundColor3 = Th.Cyan, BorderSizePixel = 0, ZIndex = 16}, tk)
+			local fl = New("Frame", {Size = UDim2.new(ir, 0, 1, 0), BackgroundColor3 = Th.Accent, BorderSizePixel = 0, ZIndex = 16}, tk)
 			New("UICorner", {CornerRadius = UDim.new(1, 0)}, fl)
+			local function ApplyVal(sn, fireCb)
+				local stp = sl.S or 1
+				sn = math.floor((sn / stp) + 0.5) * stp
+				if sl.Dc then local m = 10 ^ sl.Dc; sn = math.floor(sn * m + 0.5) / m else sn = math.floor(sn + 0.5) end
+				sn = math.clamp(sn, sl.Mn, sl.Mx)
+				fl.Size = UDim2.new((sn - sl.Mn) / math.max(sl.Mx - sl.Mn, 0.0001), 0, 1, 0)
+				sL.Text = (sl.L or "V") .. ": " .. tostring(sn)
+				if fireCb and sl.C then pcall(sl.C, sn) end
+			end
 			local function AX(px)
 				local ap = tk.AbsolutePosition.X; local as = math.max(tk.AbsoluteSize.X, 1)
 				local rr = math.clamp((px - ap) / as, 0, 1); local rv = sl.Mn + rr * (sl.Mx - sl.Mn)
-				local stp = sl.S or 1; local sn = math.floor((rv / stp) + 0.5) * stp
-				if sl.Dc then local m = 10 ^ sl.Dc; sn = math.floor(sn * m + 0.5) / m else sn = math.floor(sn + 0.5) end
-				sn = math.clamp(sn, sl.Mn, sl.Mx)
-				TS:Create(fl, TweenInfo.new(0.08), {Size = UDim2.new((sn - sl.Mn) / math.max(sl.Mx - sl.Mn, 0.0001), 0, 1, 0)}):Play()
-				sL.Text = (sl.L or "V") .. ": " .. tostring(sn)
-				if sl.C then pcall(sl.C, sn) end
+				ApplyVal(rv, true)
 			end
 			tk.InputBegan:Connect(function(inp) if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then AX(inp.Position.X); SlD = AX end end)
+			if type(sl.get) == "function" then
+				table.insert(SliderSync, function()
+					local okV, curV = pcall(sl.get)
+					if okV and type(curV) == "number" then ApplyVal(curV, false) end
+				end)
+			end
 		end
 
 		local function Ref(anim)
@@ -484,7 +517,7 @@ local function Col(k, g)
 		local db = false
 		r.Activated:Connect(function()
 			if db then return end; db = true; task.delay(0.08, function() db = false end)
-			if tog then act = not act; Ref(true); pcall(cb, act, SetState); pcall(Notify, T(key) .. (act and ": ON" or ": OFF"), act and Th.Cyan or Th.Sub)
+			if tog then act = not act; Ref(true); pcall(cb, act, SetState); pcall(Notify, T(key) .. (act and ": ON" or ": OFF"), act and Th.Accent or Th.Sub)
 			else pcall(cb, lb) end
 		end)
 		if tog then
@@ -496,7 +529,7 @@ local function Col(k, g)
 end
 
 -- SEARCH + STATUS
-local SB = New("TextBox", {Size = UDim2.new(0, 240, 0, 28), Position = UDim2.new(0.5, -120, 1, -44), BackgroundColor3 = Th.Panel, BackgroundTransparency = 0.12, Text = "", PlaceholderText = T("Search"), TextColor3 = Th.Txt, PlaceholderColor3 = Th.Sub, Font = Enum.Font.GothamMedium, TextSize = 11, ClearTextOnFocus = false, ZIndex = 14}, HS)
+SB = New("TextBox", {Size = UDim2.new(0, 240, 0, 28), Position = UDim2.new(0.5, -120, 1, -44), BackgroundColor3 = Th.Panel, BackgroundTransparency = 0.12, Text = "", PlaceholderText = T("Search"), TextColor3 = Th.Txt, PlaceholderColor3 = Th.Sub, Font = Enum.Font.GothamMedium, TextSize = 11, ClearTextOnFocus = false, ZIndex = 14}, HS)
 New("UICorner", {CornerRadius = UDim.new(0, 14)}, SB)
 New("UIStroke", {Color = Th.Br, Transparency = 0.4, Thickness = 1}, SB)
 SB:GetPropertyChangedSignal("Text"):Connect(function()
@@ -504,45 +537,48 @@ SB:GetPropertyChangedSignal("Text"):Connect(function()
 	for _, e in ipairs(AItems) do local l = string.lower(T(e.K)); e.R.Visible = (q == "") or (string.find(l, q, 1, true) ~= nil) end
 end)
 
-local StatusLbl = New("TextLabel", {Size = UDim2.new(0, 260, 0, 16), Position = UDim2.new(0, 12, 1, -22), BackgroundTransparency = 1, Text = "FL Glass v2.5.1", TextColor3 = Color3.fromRGB(110, 125, 150), Font = Enum.Font.GothamMedium, TextSize = 9, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 15}, HS)
+local StatusLbl = New("TextLabel", {Size = UDim2.new(0, 260, 0, 16), Position = UDim2.new(0, 12, 1, -22), BackgroundTransparency = 1, Text = "FL Glass v2.5.3", TextColor3 = Color3.fromRGB(110, 125, 150), Font = Enum.Font.GothamMedium, TextSize = 9, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 15}, HS)
 
 local LR = New("Frame", {Size = UDim2.new(0, 132, 0, 28), Position = UDim2.new(1, -146, 1, -44), BackgroundTransparency = 1, ZIndex = 14}, HS)
 New("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 4)}, LR)
-local LBs = {}
+
+ApplyLang = function(cd)
+	if not Tr[cd] then return end
+	Lang = cd
+	for c, bt in pairs(LBs) do TS:Create(bt, TweenInfo.new(0.15), {BackgroundColor3 = (c == cd) and Th.Act or Th.Row, TextColor3 = (c == cd) and Th.ActT or Th.Sub}):Play() end
+	for _, it in ipairs(AItems) do if it.L then it.L.Text = T(it.K) end end
+	for _, c in ipairs(ACols) do c.H.Text = c.G .. "  " .. T(c.K) end
+	SB.PlaceholderText = T("Search"); STitle.Text = T("ScanTitle"); BTitle.Text = T("BindPanelTitle")
+end
+
 local function AddL(cd)
 	local b = New("TextButton", {Size = UDim2.new(0, 30, 1, 0), BackgroundColor3 = (Lang == cd) and Th.Act or Th.Row, BackgroundTransparency = (Lang == cd) and 0.1 or 0.4, BorderSizePixel = 0, Text = string.upper(cd), TextColor3 = (Lang == cd) and Th.ActT or Th.Sub, Font = Enum.Font.GothamBold, TextSize = 9, ZIndex = 15}, LR)
 	New("UICorner", {CornerRadius = UDim.new(0, 5)}, b)
-	b.MouseButton1Click:Connect(function()
-		Lang = cd
-		for c, bt in pairs(LBs) do TS:Create(bt, TweenInfo.new(0.15), {BackgroundColor3 = (c == cd) and Th.Act or Th.Row, TextColor3 = (c == cd) and Th.ActT or Th.Sub}):Play() end
-		for _, it in ipairs(AItems) do if it.L then it.L.Text = T(it.K) end end
-		for _, c in ipairs(ACols) do c.H.Text = c.G .. "  " .. T(c.K) end
-		SB.PlaceholderText = T("Search"); STitle.Text = T("ScanTitle"); BTitle.Text = T("BindPanelTitle")
-	end)
+	b.MouseButton1Click:Connect(function() ApplyLang(cd) end)
 	LBs[cd] = b
 end
 AddL("ru"); AddL("en")
 
 -- HUD / CHAT / FLIGHT / SPIDER / NOCLIP / FLING / ESP
-local CH = New("Frame", {Size = UDim2.new(0, 7, 0, 7), Position = UDim2.new(0.5, -3.5, 0.5, -3.5), BackgroundColor3 = Th.Cyan, BorderSizePixel = 0, Visible = false, ZIndex = 7}, SG)
+CH = New("Frame", {Size = UDim2.new(0, 7, 0, 7), Position = UDim2.new(0.5, -3.5, 0.5, -3.5), BackgroundColor3 = Th.Accent, BorderSizePixel = 0, Visible = false, ZIndex = 7}, SG)
 New("UICorner", {CornerRadius = UDim.new(1, 0)}, CH)
-local ChH = New("Frame", {Size = UDim2.new(0, 16, 0, 2), Position = UDim2.new(0.5, -8, 0.5, -1), BackgroundColor3 = Th.Cyan, BorderSizePixel = 0, Visible = false, ZIndex = 7}, SG)
-local ChV = New("Frame", {Size = UDim2.new(0, 2, 0, 16), Position = UDim2.new(0.5, -1, 0.5, -8), BackgroundColor3 = Th.Cyan, BorderSizePixel = 0, Visible = false, ZIndex = 7}, SG)
-local ChC = New("Frame", {Size = UDim2.new(0, 24, 0, 24), Position = UDim2.new(0.5, -12, 0.5, -12), BackgroundTransparency = 1, Visible = false, ZIndex = 7}, SG)
+ChH = New("Frame", {Size = UDim2.new(0, 16, 0, 2), Position = UDim2.new(0.5, -8, 0.5, -1), BackgroundColor3 = Th.Accent, BorderSizePixel = 0, Visible = false, ZIndex = 7}, SG)
+ChV = New("Frame", {Size = UDim2.new(0, 2, 0, 16), Position = UDim2.new(0.5, -1, 0.5, -8), BackgroundColor3 = Th.Accent, BorderSizePixel = 0, Visible = false, ZIndex = 7}, SG)
+ChC = New("Frame", {Size = UDim2.new(0, 24, 0, 24), Position = UDim2.new(0.5, -12, 0.5, -12), BackgroundTransparency = 1, Visible = false, ZIndex = 7}, SG)
 New("UICorner", {CornerRadius = UDim.new(1, 0)}, ChC)
-local ChSt = New("UIStroke", {Color = Th.Cyan, Thickness = 1.5}, ChC)
-local function UpCH() local m = S.CHM; CH.Visible = S.CH and m == 1; ChH.Visible = S.CH and m == 2; ChV.Visible = S.CH and m == 2; ChC.Visible = S.CH and m == 3 end
+ChSt = New("UIStroke", {Color = Th.Accent, Thickness = 1.5}, ChC)
+UpCH = function() local m = S.CHM; CH.Visible = S.CH and m == 1; ChH.Visible = S.CH and m == 2; ChV.Visible = S.CH and m == 2; ChC.Visible = S.CH and m == 3 end
 
-local FOV = New("Frame", {Size = UDim2.new(0, S.FOVR * 2, 0, S.FOVR * 2), Position = UDim2.new(0.5, -S.FOVR, 0.5, -S.FOVR), BackgroundTransparency = 1, Visible = false, ZIndex = 6}, SG)
+FOV = New("Frame", {Size = UDim2.new(0, S.FOVR * 2, 0, S.FOVR * 2), Position = UDim2.new(0.5, -S.FOVR, 0.5, -S.FOVR), BackgroundTransparency = 1, Visible = false, ZIndex = 6}, SG)
 New("UICorner", {CornerRadius = UDim.new(1, 0)}, FOV)
-local FSt = New("UIStroke", {Color = Th.Cyan, Thickness = 1.2, Transparency = 0.4}, FOV)
-local function UpFOV() FOV.Size = UDim2.new(0, S.FOVR * 2, 0, S.FOVR * 2); FOV.Position = UDim2.new(0.5, -S.FOVR, 0.5, -S.FOVR); FOV.Visible = S.FOV end
+FSt = New("UIStroke", {Color = Th.Accent, Thickness = 1.2, Transparency = 0.4}, FOV)
+UpFOV = function() FOV.Size = UDim2.new(0, S.FOVR * 2, 0, S.FOVR * 2); FOV.Position = UDim2.new(0.5, -S.FOVR, 0.5, -S.FOVR); FOV.Visible = S.FOV end
 
-local STB = New("TextLabel", {Size = UDim2.new(0, 160, 0, 28), Position = UDim2.new(1, -172, 0, 52), BackgroundColor3 = Th.Panel, BackgroundTransparency = 0.15, TextColor3 = Th.Txt, Font = Enum.Font.GothamBold, TextSize = 11, Visible = false, ZIndex = 15}, SG)
+STB = New("TextLabel", {Size = UDim2.new(0, 160, 0, 28), Position = UDim2.new(1, -172, 0, 52), BackgroundColor3 = Th.Panel, BackgroundTransparency = 0.15, TextColor3 = Th.Txt, Font = Enum.Font.GothamBold, TextSize = 11, Visible = false, ZIndex = 15}, SG)
 New("UICorner", {CornerRadius = UDim.new(0, 8)}, STB); New("UIStroke", {Color = Th.Br, Thickness = 1, Transparency = 0.4}, STB)
 
-local WM = New("TextLabel", {Size = UDim2.new(0, 240, 0, 24), Position = UDim2.new(0, 10, 0, 52), BackgroundColor3 = Th.Panel, BackgroundTransparency = 0.2, TextColor3 = Th.Cyan, Font = Enum.Font.GothamBold, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, Visible = false, ZIndex = 15}, SG)
-New("UICorner", {CornerRadius = UDim.new(0, 6)}, WM); local WMSt = New("UIStroke", {Color = Th.Cyan, Transparency = 0.5, Thickness = 1}, WM)
+WM = New("TextLabel", {Size = UDim2.new(0, 240, 0, 24), Position = UDim2.new(0, 10, 0, 52), BackgroundColor3 = Th.Panel, BackgroundTransparency = 0.2, TextColor3 = Th.Accent, Font = Enum.Font.GothamBold, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, Visible = false, ZIndex = 15}, SG)
+New("UICorner", {CornerRadius = UDim.new(0, 6)}, WM); WMSt = New("UIStroke", {Color = Th.Accent, Transparency = 0.5, Thickness = 1}, WM)
 
 local function SendC(m)
 	if not m or m == "" then return end
@@ -554,14 +590,14 @@ local SpRun = false
 local function SetSp(on) S.Spam = on; if on and not SpRun then SpRun = true; task.spawn(function() while S.Spam do SendC(S.SpamMsg); task.wait(math.max(S.SpamD, 0.6)) end SpRun = false end) end end
 
 local CP = New("Frame", {Size = UDim2.new(0, 280, 0, 162), Position = UDim2.new(0.5, -140, 0.5, -81), BackgroundColor3 = Th.Panel, BackgroundTransparency = 0.02, BorderSizePixel = 0, Visible = false, ZIndex = 150}, SG)
-New("UICorner", {CornerRadius = UDim.new(0, 12)}, CP); New("UIStroke", {Color = Th.Cyan, Thickness = 1.5, Transparency = 0.35}, CP)
+New("UICorner", {CornerRadius = UDim.new(0, 12)}, CP); New("UIStroke", {Color = Th.Accent, Thickness = 1.5, Transparency = 0.35}, CP)
 Drag(CP, CP, nil, false)
-New("TextLabel", {Size = UDim2.new(1, -40, 0, 32), Position = UDim2.new(0, 14, 0, 0), BackgroundTransparency = 1, Text = T("Chat"), TextColor3 = Th.Cyan, Font = Enum.Font.GothamBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 151}, CP)
+New("TextLabel", {Size = UDim2.new(1, -40, 0, 32), Position = UDim2.new(0, 14, 0, 0), BackgroundTransparency = 1, Text = T("Chat"), TextColor3 = Th.Accent, Font = Enum.Font.GothamBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 151}, CP)
 local CC = New("TextButton", {Size = UDim2.new(0, 26, 0, 26), Position = UDim2.new(1, -34, 0, 3), BackgroundColor3 = Th.Row, BackgroundTransparency = 0.3, BorderSizePixel = 0, Text = "✕", TextColor3 = Th.Txt, Font = Enum.Font.GothamBold, TextSize = 12, ZIndex = 151}, CP)
 New("UICorner", {CornerRadius = UDim.new(0, 5)}, CC); CC.MouseButton1Click:Connect(function() CP.Visible = false end)
 local CI2 = New("TextBox", {Size = UDim2.new(1, -24, 0, 32), Position = UDim2.new(0, 12, 0, 40), BackgroundColor3 = Th.Row, BackgroundTransparency = 0.3, Text = "", PlaceholderText = T("Msg"), TextColor3 = Th.Txt, PlaceholderColor3 = Th.Sub, Font = Enum.Font.GothamMedium, TextSize = 12, ClearTextOnFocus = false, ZIndex = 151}, CP)
 New("UICorner", {CornerRadius = UDim.new(0, 6)}, CI2)
-local CSB = New("TextButton", {Size = UDim2.new(1, -24, 0, 30), Position = UDim2.new(0, 12, 0, 78), BackgroundColor3 = Th.Cyan, BackgroundTransparency = 0.15, BorderSizePixel = 0, Text = T("Send"), TextColor3 = Color3.fromRGB(10, 12, 18), Font = Enum.Font.GothamBold, TextSize = 11, ZIndex = 151}, CP)
+local CSB = New("TextButton", {Size = UDim2.new(1, -24, 0, 30), Position = UDim2.new(0, 12, 0, 78), BackgroundColor3 = Th.Accent, BackgroundTransparency = 0.15, BorderSizePixel = 0, Text = T("Send"), TextColor3 = Color3.fromRGB(10, 12, 18), Font = Enum.Font.GothamBold, TextSize = 11, ZIndex = 151}, CP)
 New("UICorner", {CornerRadius = UDim.new(0, 6)}, CSB); CSB.MouseButton1Click:Connect(function() if CI2.Text ~= "" then SendC(CI2.Text); S.SpamMsg = CI2.Text; CI2.Text = "" end end)
 local STog = New("TextButton", {Size = UDim2.new(1, -24, 0, 28), Position = UDim2.new(0, 12, 0, 114), BackgroundColor3 = Th.Row, BackgroundTransparency = 0.35, BorderSizePixel = 0, Text = T("ChatSpam") .. ": OFF", TextColor3 = Th.Txt, Font = Enum.Font.GothamBold, TextSize = 11, ZIndex = 151}, CP)
 New("UICorner", {CornerRadius = UDim.new(0, 6)}, STog); STog.MouseButton1Click:Connect(function() S.Spam = not S.Spam; SetSp(S.Spam); STog.Text = T("ChatSpam") .. ": " .. (S.Spam and "ON" or "OFF"); STog.BackgroundColor3 = S.Spam and Th.Act or Th.Row end)
@@ -619,8 +655,18 @@ local function FlingNear()
 	local nr, mn = nil, 25
 	for _, p in ipairs(Players:GetPlayers()) do if p ~= LP and p.Character then local th = p.Character:FindFirstChild("HumanoidRootPart"); if th then local d = (th.Position - hr.Position).Magnitude; if d < mn then mn = d; nr = th end end end end
 	if not nr then Notify("Нет игроков рядом", Th.Sub); return end
+	local origCF = hr.CFrame
 	hr.CFrame = nr.CFrame * CFrame.new(0, 0, 1)
-	local sc; local c = 0; sc = RS.Heartbeat:Connect(function() c = c + 1; if c > 60 or not hr or not hr.Parent then if sc then sc:Disconnect() end; return end; hr.CFrame = hr.CFrame * CFrame.Angles(0, math.rad(60), 0) end)
+	local sc; local c = 0
+	sc = RS.Heartbeat:Connect(function()
+		c = c + 1
+		if c > 45 or not hr or not hr.Parent then
+			if sc then sc:Disconnect() end
+			pcall(function() if hr and hr.Parent then hr.AssemblyAngularVelocity = Vector3.zero; hr.AssemblyLinearVelocity = Vector3.zero; hr.CFrame = origCF end end)
+			return
+		end
+		hr.CFrame = hr.CFrame * CFrame.Angles(0, math.rad(60), 0)
+	end)
 end
 
 local sHeads = {}
@@ -637,8 +683,8 @@ local function UpTr()
 	for _, pl in ipairs(Players:GetPlayers()) do if pl ~= LP then
 		local ch = pl.Character; local hr = ch and ch:FindFirstChild("HumanoidRootPart"); local hm = ch and ch:FindFirstChildOfClass("Humanoid")
 		if hr and hm and hm.Health > 0 then
-			if not trS[pl] then pcall(function() local l = Drawing.new("Line"); l.Thickness = 1.3; l.Color = Th.Cyan; trS[pl] = l end) end
-			local l = trS[pl]; if l then local pos, os = Cam:WorldToViewportPoint(hr.Position); if os then pcall(function() l.From = bt; l.To = Vector2.new(pos.X, pos.Y); l.Color = Th.Cyan; l.Visible = true end) else pcall(function() l.Visible = false end) end end
+			if not trS[pl] then pcall(function() local l = Drawing.new("Line"); l.Thickness = 1.3; l.Color = Th.Accent; trS[pl] = l end) end
+			local l = trS[pl]; if l then local pos, os = Cam:WorldToViewportPoint(hr.Position); if os then pcall(function() l.From = bt; l.To = Vector2.new(pos.X, pos.Y); l.Color = Th.Accent; l.Visible = true end) else pcall(function() l.Visible = false end) end end
 		elseif trS[pl] then pcall(function() trS[pl]:Remove() end); trS[pl] = nil end
 	end end
 end
@@ -716,16 +762,30 @@ local function HookResp()
 	hm.Died:Connect(function() if S.AutoResp then task.wait(0.5); pcall(function() LP:LoadCharacter() end) end end)
 end
 Track(LP.CharacterAdded:Connect(function()
+	SlD = nil; BindWait = nil; ClSp(); ClNoclip()
 	task.wait(0.6); pcall(HookResp)
 	if S.Fly then SetFly(true) end
 	if S.ZG then pcall(function() workspace.Gravity = 38 end) end
 	if S.FB then pcall(function() L.Brightness = 2; L.GlobalShadows = false end) end
 	if S.NoFog then pcall(function() L.FogEnd = 100000 end) end
+	if S.BigHead then
+		local ch = LP.Character; local hd = ch and ch:FindFirstChild("Head")
+		if hd and not hd:FindFirstChild("FL_BH") then New("SpecialMesh", {Name = "FL_BH", Scale = Vector3.new(3, 3, 3)}, hd) end
+	end
 end))
 
-local function AppTh(i)
-	ThIdx = i; local p = Pal[i]; if not p then return end; Th.Cyan = p.c
-	iS.Color = p.c; CI.TextColor3 = p.c; CH.BackgroundColor3 = p.c; ChH.BackgroundColor3 = p.c; ChV.BackgroundColor3 = p.c; ChSt.Color = p.c; FSt.Color = p.c; WM.TextColor3 = p.c; WMSt.Color = p.c; Glow.BackgroundColor3 = p.c
+AppTh = function(i)
+	ThIdx = i; local p = Pal[i]; if not p then return end; Th.Accent = p.c
+	if iS then iS.Color = p.c end
+	if CI then CI.TextColor3 = p.c end
+	if CH then CH.BackgroundColor3 = p.c end
+	if ChH then ChH.BackgroundColor3 = p.c end
+	if ChV then ChV.BackgroundColor3 = p.c end
+	if ChSt then ChSt.Color = p.c end
+	if FSt then FSt.Color = p.c end
+	if WM then WM.TextColor3 = p.c end
+	if WMSt then WMSt.Color = p.c end
+	if Glow then Glow.BackgroundColor3 = p.c end
 	for _, col in ipairs(ACols) do
 		if col.Dot then pcall(function() col.Dot.BackgroundColor3 = p.c end) end
 		if col.Line then pcall(function() col.Line.BackgroundColor3 = p.c end) end
@@ -749,14 +809,13 @@ AddC("TriggerBot", true, false, function(v) S.Trig = v end)
 AddC("Fling", false, false, function() FlingNear() end)
 AddC("WallCheck", true, true, function(v) S.Wall = v end)
 AddC("TeamCheck", true, true, function(v) S.Team = v end)
-AddC("HitBox", true, false, function(v) S.HitBox = v; if not v then ClHeads() end end, {L = "Size", Mn = 2, Mx = 25, S = 1, D = S.BoxSize, C = function(v) S.BoxSize = v end})
-AddC("BoxSize", false, false, function(l) S.BoxSize = (S.BoxSize == 6) and 10 or 6; if l then l.Text = T("BoxSize") .. ": " .. S.BoxSize end end)
-AddC("FOVRing", true, false, function(v) S.FOV = v; UpFOV() end, {L = "FOV", Mn = 40, Mx = 240, S = 5, D = S.FOVR, C = function(v) S.FOVR = v; UpFOV() end})
+AddC("HitBox", true, false, function(v) S.HitBox = v; if not v then ClHeads() end end, {L = "Size", Mn = 2, Mx = 25, S = 1, D = S.BoxSize, get = function() return S.BoxSize end, C = function(v) S.BoxSize = v end})
+AddC("FOVRing", true, false, function(v) S.FOV = v; UpFOV() end, {L = "FOV", Mn = 40, Mx = 240, S = 5, D = S.FOVR, get = function() return S.FOVR end, C = function(v) S.FOVR = v; UpFOV() end})
 
-AddM("Speed", true, false, function(v) S.Speed = v; if not v then St.TWS = 16 end end, {L = "Speed", Mn = 16, Mx = 200, S = 2, D = S.WS, C = function(v) S.WS = v; St.TWS = v end})
-AddM("HighJump", true, false, function(v) S.HJ = v end, {L = "Jump", Mn = 50, Mx = 300, S = 5, D = S.JP, C = function(v) S.JP = v end})
+AddM("Speed", true, false, function(v) S.Speed = v; if not v then St.TWS = 16 end end, {L = "Speed", Mn = 16, Mx = 200, S = 2, D = S.WS, get = function() return S.WS end, C = function(v) S.WS = v; if S.Speed then St.TWS = v end end})
+AddM("HighJump", true, false, function(v) S.HJ = v end, {L = "Jump", Mn = 50, Mx = 300, S = 5, D = S.JP, get = function() return S.JP end, C = function(v) S.JP = v end})
 AddM("BunnyHop", true, false, function(v) S.BH = v; if not v then St.BH.sp = 16; local hm = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid"); if hm then hm.WalkSpeed = 16 end end end)
-AddM("Flight", true, false, function(v) SetFly(v) end, {L = "Fly", Mn = 20, Mx = 180, S = 5, D = S.FlyS, C = function(v) S.FlyS = v end})
+AddM("Flight", true, false, function(v) SetFly(v) end, {L = "Fly", Mn = 20, Mx = 180, S = 5, D = S.FlyS, get = function() return S.FlyS end, C = function(v) S.FlyS = v end})
 AddM("Noclip", true, false, function(v) S.Noclip = v; if not v then ClNoclip() end end)
 AddM("SpiderClimb", true, false, function(v) S.Spider = v; if not v then ClSp() end end)
 AddM("InfJump", true, false, function(v) S.InfJ = v end)
@@ -780,7 +839,7 @@ AddP("AntiVoid", true, false, function(v) S.AntiVoid = v end)
 AddP("AntiFling", true, false, function(v) S.AntiFling = v end)
 AddP("AutoRespawn", true, false, function(v) S.AutoResp = v; if v then pcall(HookResp) end end)
 AddP("AntiAFK", true, true, function(v) S.AFK = v end)
-AddP("SpinBot", true, false, function(v) S.Spin = v end, {L = "Spin", Mn = 1, Mx = 80, S = 1, D = S.SpinS, C = function(v) S.SpinS = v end})
+AddP("SpinBot", true, false, function(v) S.Spin = v end, {L = "Spin", Mn = 1, Mx = 80, S = 1, D = S.SpinS, get = function() return S.SpinS end, C = function(v) S.SpinS = v end})
 AddP("TPForward", false, false, function() local hr = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart"); if hr and Cam then hr.CFrame = hr.CFrame + Cam.CFrame.LookVector * 30 end end)
 AddP("TPUp", false, false, function() local hr = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart"); if hr then hr.CFrame = hr.CFrame + Vector3.new(0, 25, 0) end end)
 AddP("TPNearest", false, false, function()
@@ -794,7 +853,7 @@ AddP("LoadSpot", false, false, function(l) local hr = LP.Character and LP.Charac
 AddP("Respawn", false, false, function() local hm = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid"); if hm then hm.Health = 0 end end)
 
 AddX("Chat", false, false, function() CP.Visible = not CP.Visible end)
-AddX("AutoClicker", true, false, function(v) S.AutoClick = v end)
+AddX("AutoClicker", true, false, function(v) S.AutoClick = v end, {L = "Delay", Mn = 0.05, Mx = 1.0, S = 0.05, Dc = 2, D = S.ClickDelay, get = function() return S.ClickDelay end, C = function(v) S.ClickDelay = v end})
 AddX("VulnScanner", true, false, function(v, setState) S.Vuln = v; if v then RunScan(setState) end end)
 AddX("ShowVulnResults", false, false, function() if #VRes > 0 then FillScan(); SPanel.Visible = not SPanel.Visible else Notify("Нет данных", Th.Sub) end end)
 AddX("Keybinds", false, false, function() RefreshBinds(); BPanel.Visible = not BPanel.Visible end)
@@ -806,7 +865,7 @@ AddX("Rejoin", false, false, function() TP:TeleportToPlaceInstance(game.PlaceId,
 AddX("ServerHop", false, false, function() TP:Teleport(game.PlaceId, LP) end)
 AddX("CopyPos", false, false, function(l) local hr = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart"); if hr and typeof(setclipboard) == "function" then local p = hr.Position; setclipboard(string.format("%.1f, %.1f, %.1f", p.X, p.Y, p.Z)); if l then l.Text = "✓" end end end)
 AddX("Unload", false, false, function()
-	S.Open = false; S.Fly = false; S.Spam = false; S.Noclip = false; S.HitBox = false; S.ESP = false; S.Tracers = false; S.HealthBar = false
+	S.Open = false; S.Fly = false; S.Spam = false; S.Noclip = false; S.HitBox = false; S.ESP = false; S.Tracers = false; S.HealthBar = false; S.AutoClick = false
 	SetFly(false); ClSp(); ClNoclip(); ClHeads(); ClTr(); SetSp(false)
 	for p in pairs(eS) do ClESP(p) end
 	pcall(function() workspace.Gravity = OrigL.Gravity; L.Brightness = OrigL.Brightness; L.GlobalShadows = OrigL.GlobalShadows; L.FogEnd = OrigL.FogEnd; local hm = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid"); if hm then hm.WalkSpeed = 16; hm.JumpPower = 50 end end)
@@ -838,14 +897,14 @@ Track(UIS.InputBegan:Connect(function(i, p)
 		if i.KeyCode == Enum.KeyCode.Backspace or i.KeyCode == Enum.KeyCode.Delete then Binds[BindWait] = nil
 		elseif i.KeyCode ~= Enum.KeyCode.Unknown then Binds[BindWait] = i.KeyCode end
 		local key = BindWait; BindWait = nil; RefreshBinds()
-		Notify(T(key) .. " → " .. (Binds[key] and Binds[key].Name or "—"), Th.Cyan)
+		Notify(T(key) .. " → " .. (Binds[key] and Binds[key].Name or "—"), Th.Accent)
 		pcall(function() if typeof(writefile) == "function" then local s = {}; for k, bd in pairs(Binds) do if typeof(bd) == "EnumItem" then s[k] = bd.Name end end; writefile("fl_binds.json", HttpS:JSONEncode(s)) end end)
 		return
 	end
 	for modKey, bd in pairs(Binds) do
 		if bd == i.KeyCode then
 			local mod = Modules[modKey]
-			if mod then local newVal = not mod.get(); pcall(mod.set, newVal); pcall(Notify, T(modKey) .. (newVal and ": ON" or ": OFF"), newVal and Th.Cyan or Th.Sub) end
+			if mod then local newVal = not mod.get(); pcall(mod.set, newVal); pcall(Notify, T(modKey) .. (newVal and ": ON" or ": OFF"), newVal and Th.Accent or Th.Sub) end
 			break
 		end
 	end
@@ -885,7 +944,7 @@ Track(RS.Stepped:Connect(function(_, dt)
 		if S.AntiFling and ch then for _, pt in ipairs(ch:GetDescendants()) do if pt:IsA("BasePart") and pt.AssemblyLinearVelocity.Magnitude > 150 then pt.AssemblyLinearVelocity = Vector3.zero; pt.AssemblyAngularVelocity = Vector3.zero end end end
 		if S.Spin and hr then hr.CFrame = hr.CFrame * CFrame.Angles(0, math.rad(S.SpinS), 0) end
 		if S.HitBox then for _, pl in ipairs(Players:GetPlayers()) do if pl ~= LP and not (S.Team and LP.Team and pl.Team == LP.Team) then local hd = pl.Character and pl.Character:FindFirstChild("Head"); if hd and hd:IsA("BasePart") then if not sHeads[hd] then sHeads[hd] = {S = hd.Size, T = hd.Transparency, C = hd.CanCollide} end; hd.Size = Vector3.new(S.BoxSize, S.BoxSize, S.BoxSize); hd.Transparency = 0.6; hd.CanCollide = false end end end end
-		if S.AutoClick and Cam then clA = clA + dt; if clA >= 0.1 then clA = 0; pcall(function() VU:CaptureController(); VU:ClickButton1(Vector2.new(Cam.ViewportSize.X / 2, Cam.ViewportSize.Y / 2)) end) end end
+		if S.AutoClick and not S.Open and Cam then clA = clA + dt; if clA >= math.max(S.ClickDelay, 0.05) then clA = 0; pcall(function() VU:CaptureController(); VU:ClickButton1(Vector2.new(Cam.ViewportSize.X / 2, Cam.ViewportSize.Y / 2)) end) end end
 	end)
 end))
 
@@ -896,17 +955,17 @@ Track(RS.RenderStepped:Connect(function(dt)
 		if HS.Visible then for _, it in ipairs(OrD) do it.A = it.A + it.Sp * dt; it.D.Position = UDim2.new(0.5, math.cos(it.A) * it.Rx, 0.5, math.sin(it.A) * it.Ry) end end
 		if S.Stats then STB.Text = "FPS: " .. math.floor(1 / math.max(dt, 0.0001)) .. " | Ping: " .. math.floor(LP:GetNetworkPing() * 1000) .. "ms" end
 		if S.WM then WM.Text = "  ✦ FL Glass | " .. LP.Name .. " | " .. os.date("%H:%M:%S") end
-		StatusLbl.Text = "FL Glass v2.5.1 • Job: " .. tostring(game.JobId):sub(1, 8) .. " • Ping: " .. math.floor(LP:GetNetworkPing() * 1000) .. "ms"
+		StatusLbl.Text = "FL Glass v2.5.3 • Job: " .. tostring(game.JobId):sub(1, 8) .. " • Ping: " .. math.floor(LP:GetNetworkPing() * 1000) .. "ms"
 		eA = eA + dt; if eA >= 0.12 then eA = 0; UpESP() end
 		trA = trA + dt; if trA >= 0.05 then trA = 0; pcall(UpTr) end
 		local bh = BestT()
 		if bh and Cam then
 			if S.SilentAim and IsAimingMobileOrPC() then Cam.CFrame = Cam.CFrame:Lerp(CFrame.new(Cam.CFrame.Position, bh.Position), 0.35) end
 			tCd = math.max(tCd - dt, 0)
-			if S.Trig and tCd <= 0 then local pos = Cam:WorldToViewportPoint(bh.Position); local d = (Vector2.new(pos.X, pos.Y) - Vector2.new(Cam.ViewportSize.X / 2, Cam.ViewportSize.Y / 2)).Magnitude; if d <= 30 then tCd = 0.18; VU:CaptureController(); VU:ClickButton1(Vector2.new(Cam.ViewportSize.X / 2, Cam.ViewportSize.Y / 2)) end end
+			if S.Trig and not S.Open and tCd <= 0 then local pos = Cam:WorldToViewportPoint(bh.Position); local d = (Vector2.new(pos.X, pos.Y) - Vector2.new(Cam.ViewportSize.X / 2, Cam.ViewportSize.Y / 2)).Magnitude; if d <= 30 then tCd = 0.18; VU:CaptureController(); VU:ClickButton1(Vector2.new(Cam.ViewportSize.X / 2, Cam.ViewportSize.Y / 2)) end end
 		end
 	end)
 end))
 
 pcall(HookResp)
-Notify("FL HUB v2.5.1 LOADED", Th.Green)
+Notify("FL HUB v2.5.3 LOADED", Th.Green)
